@@ -991,12 +991,13 @@ module "kube-hetzner" {
       destination_ips = ["0.0.0.0/0", "::/0"]
     },
     {
-      # Readability's mobile proxy (78.46.100.233) moved from 45023, which now answers
-      # 407, to this port. Without the rule the browser's listing fetches time out.
+      # Readability's mobile proxy (217.30.10.33, T-Mobile CZ). Replaced the Polish
+      # 78.46.100.233:47307 when the provider dropped Poland. Without the rule the
+      # browser's proxied fetches time out.
       description     = "Allow readability mobile proxy traffic",
       direction       = "out",
       protocol        = "tcp",
-      port            = "47307",
+      port            = "42871",
       source_ips      = [] # Won't be used for this rule
       destination_ips = ["0.0.0.0/0", "::/0"]
     },
