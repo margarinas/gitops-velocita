@@ -40,12 +40,21 @@ spec:
       annotations:
         cert-manager.io/cluster-issuer: letsencrypt
       hosts:
+        - host: git.velocita.lt
+          paths:
+            - path: /
+              pathType: Prefix
+              port: http
+        # Old hostname, kept so existing clones and integrations keep working.
         - host: git.motorsniper.lt
           paths:
             - path: /
               pathType: Prefix
               port: http
       tls:
+        - secretName: tls-forgejo-velocita
+          hosts:
+            - git.velocita.lt
         - secretName: tls-forgejo
           hosts:
             - git.motorsniper.lt
@@ -69,9 +78,9 @@ spec:
           TYPE: redis
           CONN_STR: redis://dragonfly.default:6379/0
         server:
-          DOMAIN: git.motorsniper.lt
-          ROOT_URL: https://git.motorsniper.lt/
-          SSH_DOMAIN: ssh.git.motorsniper.lt
+          DOMAIN: git.velocita.lt
+          ROOT_URL: https://git.velocita.lt/
+          SSH_DOMAIN: git.velocita.lt
           SSH_PORT: 2222
           SSH_LISTEN_PORT: 2222
         service:

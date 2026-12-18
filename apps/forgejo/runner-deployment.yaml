@@ -15,6 +15,9 @@ spec:
     metadata:
       labels:
         app.kubernetes.io/name: forgejo-runner
+      annotations:
+        # The config is only read at startup; change this to roll the pod when it changes.
+        velocita.lt/forgejo-url: https://git.velocita.lt/
     spec:
       securityContext:
         fsGroup: 1000

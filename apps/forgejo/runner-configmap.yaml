@@ -32,6 +32,6 @@ data:
     server:
       connections:
         forgejo:
-          url: https://git.motorsniper.lt/
+          url: https://git.velocita.lt/
           uuid: 35313630-6261-6165-3031-306237363966
           token: __RUNNER_SECRET__
