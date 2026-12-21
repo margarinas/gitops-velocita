@@ -87,6 +87,15 @@ spec:
         login: true
         passwordSecret:
           name: sports-postgres-credentials
+      # Read-only DBHub access (apps/db-mcp); queries use replicas via postgres-ro.
+      - name: db-mcp-user
+        ensure: present
+        login: true
+        connectionLimit: 20
+        inRoles:
+          - pg_read_all_data
+        passwordSecret:
+          name: db-mcp-postgres-credentials
 ---
 apiVersion: postgresql.cnpg.io/v1
 kind: ScheduledBackup

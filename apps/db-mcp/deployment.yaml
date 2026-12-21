@@ -1,0 +1,94 @@
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: db-mcp
+  namespace: default
+  labels:
+    app.kubernetes.io/name: db-mcp
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: db-mcp
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: db-mcp
+    spec:
+      # Prefer the agent nodes; the control planes are short on memory.
+      tolerations:
+        - key: node.kubernetes.io/server-usage
+          operator: Equal
+          value: readability
+          effect: NoSchedule
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: node.kubernetes.io/server-usage
+                    operator: In
+                    values:
+                      - readability
+      securityContext:
+        runAsNonRoot: true
+        # "node" user from the node:alpine base image.
+        runAsUser: 1000
+        runAsGroup: 1000
+      containers:
+      - name: dbhub
+        image: bytebase/dbhub:1.5.0
+        imagePullPolicy: IfNotPresent
+        args:
+          - --transport=http
+          - --port=8080
+          - --config=/config/dbhub.toml
+          - --allowed-hosts=db-mcp.velocita.lt
+        env:
+        - name: DBHUB_AUTH_TOKEN
+          valueFrom:
+            secretKeyRef:
+              name: db-mcp-auth
+              key: DBHUB_AUTH_TOKEN
+        - name: POSTGRES_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: db-mcp-postgres-credentials
+              key: password
+        ports:
+        - containerPort: 8080
+          name: http
+          protocol: TCP
+        volumeMounts:
+        - name: config
+          mountPath: /config
+          readOnly: true
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop: ["ALL"]
+        resources:
+          requests:
+            cpu: "50m"
+            memory: "128Mi"
+          limits:
+            cpu: "500m"
+            memory: "512Mi"
+        readinessProbe:
+          httpGet:
+            path: /healthz
+            port: http
+          periodSeconds: 10
+          timeoutSeconds: 5
+        livenessProbe:
+          httpGet:
+            path: /healthz
+            port: http
+          periodSeconds: 30
+          timeoutSeconds: 5
+      volumes:
+      - name: config
+        configMap:
+          name: db-mcp

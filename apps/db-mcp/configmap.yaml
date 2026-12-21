@@ -1,0 +1,104 @@
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: db-mcp
+  namespace: default
+  labels:
+    app.kubernetes.io/name: db-mcp
+data:
+  dbhub.toml: |
+    # Restart the Deployment after changing this file: DBHub reads it at startup.
+    # Queries run on the PostgreSQL replicas as the read-only db-mcp-user.
+
+    [[sources]]
+    id = "velocita"
+    description = "Velocita (article-analytics) application database"
+    type = "postgres"
+    host = "postgres-ro.default.svc.cluster.local"
+    port = 5432
+    database = "velocita-db"
+    user = "db-mcp-user"
+    password = "${POSTGRES_PASSWORD}"
+    sslmode = "require"
+    connection_timeout = 10
+    query_timeout = 300
+    lazy = true
+
+    [[tools]]
+    name = "execute_sql"
+    source = "velocita"
+    readonly = true
+
+    [[tools]]
+    name = "search_objects"
+    source = "velocita"
+
+    [[sources]]
+    id = "brandwatch"
+    description = "Brandwatch application database"
+    type = "postgres"
+    host = "postgres-ro.default.svc.cluster.local"
+    port = 5432
+    database = "brandwatch-db"
+    user = "db-mcp-user"
+    password = "${POSTGRES_PASSWORD}"
+    sslmode = "require"
+    connection_timeout = 10
+    query_timeout = 300
+    lazy = true
+
+    [[tools]]
+    name = "execute_sql"
+    source = "brandwatch"
+    readonly = true
+
+    [[tools]]
+    name = "search_objects"
+    source = "brandwatch"
+
+    [[sources]]
+    id = "news_alert"
+    description = "News Alert application database"
+    type = "postgres"
+    host = "postgres-ro.default.svc.cluster.local"
+    port = 5432
+    database = "news-alert-db"
+    user = "db-mcp-user"
+    password = "${POSTGRES_PASSWORD}"
+    sslmode = "require"
+    connection_timeout = 10
+    query_timeout = 300
+    lazy = true
+
+    [[tools]]
+    name = "execute_sql"
+    source = "news_alert"
+    readonly = true
+
+    [[tools]]
+    name = "search_objects"
+    source = "news_alert"
+
+    [[sources]]
+    id = "sports"
+    description = "Sports application database"
+    type = "postgres"
+    host = "postgres-ro.default.svc.cluster.local"
+    port = 5432
+    database = "sports-db"
+    user = "db-mcp-user"
+    password = "${POSTGRES_PASSWORD}"
+    sslmode = "require"
+    connection_timeout = 10
+    query_timeout = 300
+    lazy = true
+
+    [[tools]]
+    name = "execute_sql"
+    source = "sports"
+    readonly = true
+
+    [[tools]]
+    name = "search_objects"
+    source = "sports"
