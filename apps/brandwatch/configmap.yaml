@@ -19,6 +19,14 @@ data:
   DB_HOST_RW: "postgres-pgbouncer-rw.default"
   DB_PORT: "5432"
   DB_USERNAME: "brandwatch-db-user"
+  # One JSON object per line, so VictoriaLogs can search by level, message and context.
+  LOG_CHANNEL: "stderr"
+  LOG_STDERR_FORMATTER: "Monolog\\Formatter\\JsonFormatter"
+  LOG_LEVEL: "debug"
+  # Crawls routinely take many seconds (one page load alone can need 10-22s), so the
+  # default 1s would log a warning for nearly every job and fetch.
+  LOG_SLOW_JOB_MS: "30000"
+  LOG_SLOW_OUTGOING_REQUEST_MS: "30000"
   MAIL_ENCRYPTION: "tls"
   MAIL_FROM_ADDRESS: "linas@velocita.lt"
   MAIL_FROM_NAME: "Brandwatch"

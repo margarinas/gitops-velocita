@@ -23,7 +23,9 @@ data:
   FILESYSTEM_DISK: "local"
   HORIZON_NAME: "Velocita Sports"
   HORIZON_PREFIX: "velocita_sports_horizon:"
+  # One JSON object per line, so VictoriaLogs can search by level, message and context.
   LOG_CHANNEL: "stderr"
+  LOG_STDERR_FORMATTER: "Monolog\\Formatter\\JsonFormatter"
   LOG_LEVEL: "info"
   OPENAI_URL: "https://api.openai.com/v1"
   PHP_OPCACHE_ENABLE: "1"

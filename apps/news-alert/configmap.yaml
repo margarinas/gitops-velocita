@@ -30,7 +30,9 @@ data:
   AWS_ENDPOINT: "https://s3.eu-central-003.backblazeb2.com"
   EXPORTS_FILESYSTEM_DISK: "s3"
   FILESYSTEM_DISK: "local"
+  # One JSON object per line, so VictoriaLogs can search by level, message and context.
   LOG_CHANNEL: "stderr"
+  LOG_STDERR_FORMATTER: "Monolog\\Formatter\\JsonFormatter"
   LOG_LEVEL: "info"
   OPENAI_URL: "https://api.openai.com/v1"
   PHP_OPCACHE_ENABLE: "1"

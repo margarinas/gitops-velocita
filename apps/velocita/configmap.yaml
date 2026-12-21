@@ -36,7 +36,9 @@ data:
   IMAP_USERNAME: "velocita@motorsniper.lt"
   IMAP_VALIDATE_CERT: "true"
   INVOICE_VELOCITA_PREV_INVOICE_NUMBERS: "611"
-  LOG_CHANNEL: "stack"
+  # One JSON object per line, so VictoriaLogs can search by level, message and context.
+  LOG_CHANNEL: "stderr"
+  LOG_STDERR_FORMATTER: "Monolog\\Formatter\\JsonFormatter"
   LOG_LEVEL: "debug"
   MAIL_ENCRYPTION: "tls"
   MAIL_FROM_ADDRESS: "info@velocita.lt"
@@ -55,7 +57,6 @@ data:
   SESSION_DRIVER: "redis"
   SESSION_LIFETIME: "120"
   SSL_MODE: "off"
-  TELESCOPE_QUERY_WATCHER: "true"
   PHP_OPCACHE_ENABLE: "1"
 
   AUTORUN_ENABLED: "true"

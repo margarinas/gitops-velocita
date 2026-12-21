@@ -1,0 +1,145 @@
+---
+# Log storage for every pod in the cluster. Open the UI with:
+#   kubectl -n infrastructure port-forward svc/victoria-logs 9428  ->  http://localhost:9428/select/vmui
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: victoria-logs
+  namespace: infrastructure
+spec:
+  interval: 60m
+  releaseName: victoria-logs
+  chart:
+    spec:
+      chart: victoria-logs-single
+      version: 0.13.15
+      sourceRef:
+        kind: HelmRepository
+        name: victoriametrics
+      interval: 10m
+  values:
+    server:
+      fullnameOverride: victoria-logs
+      # Keep 90 days and never fill the volume: the oldest days go first
+      # past 8 GiB.
+      retentionPeriod: 90d
+      retentionDiskSpaceUsage: 8
+      persistentVolume:
+        enabled: true
+        storageClassName: hcloud-volumes
+        size: 10Gi
+      # First start ingests every log file still on the nodes at once; 512Mi
+      # was OOM-killed doing that. Day-to-day use is far below this.
+      resources:
+        requests:
+          cpu: 50m
+          memory: 256Mi
+        limits:
+          memory: 1Gi
+      # The control planes run near their memory limit; the agent nodes have room.
+      tolerations:
+        - key: node.kubernetes.io/server-usage
+          operator: Equal
+          value: readability
+          effect: NoSchedule
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: node.kubernetes.io/server-usage
+                    operator: In
+                    values:
+                      - readability
+---
+# Reads container logs on every node and ships them to victoria-logs.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: victoria-logs-collector
+  namespace: infrastructure
+spec:
+  interval: 60m
+  releaseName: victoria-logs-collector
+  dependsOn:
+    - name: victoria-logs
+  chart:
+    spec:
+      chart: victoria-logs-collector
+      version: 0.3.11
+      sourceRef:
+        kind: HelmRepository
+        name: victoriametrics
+      interval: 10m
+  values:
+    remoteWrite:
+      - url: http://victoria-logs.infrastructure.svc:9428
+        # Buffer on the node while victoria-logs is down, but never more than this.
+        maxDiskUsagePerURL: 1GB
+    # Run on every node, tainted ones included: Horizon and readability pods
+    # live on the agent nodes.
+    tolerations:
+      - operator: Exists
+        effect: NoSchedule
+    # The nodes enforce SELinux: reading /var/log/pods and writing the buffer
+    # under /var/lib needs root and the spc_t type, as for any log collector.
+    securityContext:
+      enabled: true
+      runAsUser: 0
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
+      capabilities:
+        drop: [ALL]
+      seLinuxOptions:
+        type: spc_t
+    resources:
+      requests:
+        cpu: 20m
+        memory: 64Mi
+      limits:
+        memory: 256Mi
+---
+# MCP server so AI clients can query the logs; exposed by
+# infrastructure/victoria-logs-mcp at https://logs-mcp.velocita.lt/mcp.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: victoria-logs-mcp
+  namespace: infrastructure
+spec:
+  interval: 60m
+  releaseName: victoria-logs-mcp
+  dependsOn:
+    - name: victoria-logs
+  chart:
+    spec:
+      chart: victoria-logs-mcp
+      version: 0.3.0
+      sourceRef:
+        kind: HelmRepository
+        name: victoriametrics
+      interval: 10m
+  values:
+    fullnameOverride: victoria-logs-mcp
+    vl:
+      entrypoint: http://victoria-logs.infrastructure.svc:9428
+    env:
+      - name: MCP_AUTH_TOKEN
+        valueFrom:
+          secretKeyRef:
+            name: victoria-logs-mcp-auth
+            key: MCP_AUTH_TOKEN
+    securityContext:
+      runAsNonRoot: true
+      runAsUser: 65532
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
+      capabilities:
+        drop: [ALL]
+    resources:
+      requests:
+        cpu: 10m
+        memory: 32Mi
+      limits:
+        memory: 128Mi
