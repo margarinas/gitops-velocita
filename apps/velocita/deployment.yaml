@@ -32,6 +32,16 @@ spec:
             - name: http
               containerPort: 8080
               protocol: TCP
+          # Served through PHP-FPM without booting Laravel, so it passes only once
+          # startup (migrations, optimize) is done, and creates no sessions.
+          readinessProbe:
+            httpGet:
+              path: /healthcheck
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
           volumeMounts:
             - name: google-account-key
               mountPath: /var/www/html/storage/google-account-key 
